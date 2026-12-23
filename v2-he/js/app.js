@@ -1,6 +1,7 @@
 import { api } from './api/index.js';
 import { can, ROLE_LABELS } from './auth.js';
-import { esc, icon, renderIcons, toast, DAYS, MONTHS } from './ui.js';
+import { esc, icon, renderIcons, toast, DAYS, MONTHS, upgradeModalHtml } from './ui.js';
+import { getPlan, setPlan, isStarter } from './plan.js';
 import * as login from './views/login.js';
 import * as termine from './views/termine.js';
 import * as kundinnen from './views/kundinnen.js';
@@ -50,6 +51,8 @@ function ctxFor(route, target) {
     params: route.params,
     can: p => can(session.role, p),
     pendingCount: cache.pendingCount || 0,
+    plan: getPlan(),
+    starter: isStarter(),
     refresh: () => draw(route, target),
   };
 }
@@ -116,7 +119,13 @@ function renderShell() {
   const salon = session.memberships.find(m => m.salon_id === session.salonId).salon;
   const multi = session.memberships.length > 1;
   $('#app').innerHTML = `
-    ${api.isDemo ? '<div class="demo-banner">דמו עם נתונים בדויים</div>' : api.label ? `<div class="demo-banner">${esc(api.label)}</div>` : ''}
+    ${api.isDemo ? `<div class="demo-banner">
+      <span>דמו עם נתונים בדויים</span>
+      <div class="plan-toggle" role="group" aria-label="מסלול">
+        <button type="button" class="plan-opt ${getPlan() === 'starter' ? 'active' : ''}" data-plan="starter">Starter · ₪120</button>
+        <button type="button" class="plan-opt ${getPlan() === 'pro' ? 'active' : ''}" data-plan="pro">Pro · ₪250</button>
+      </div>
+    </div>` : api.label ? `<div class="demo-banner">${esc(api.label)}</div>` : ''}
     <header class="header">
       <div class="header-logo" dir="ltr">Gili<span>.</span></div>
       <div class="header-right">
@@ -136,6 +145,23 @@ function renderShell() {
     </nav>
     <main id="main" class="content"></main>`;
   renderIcons();
+}
+
+function openUpgradeModal() {
+  document.querySelector('.upgrade-backdrop')?.remove();
+  const wrap = document.createElement('div');
+  wrap.innerHTML = upgradeModalHtml();
+  const el = wrap.firstElementChild;
+  document.body.appendChild(el);
+  renderIcons();
+}
+
+function applyPlan(plan) {
+  setPlan(plan);
+  document.querySelector('.upgrade-backdrop')?.remove();
+  if (!session) return;
+  renderShell();
+  route();
 }
 
 function sheet(html) {
@@ -161,6 +187,34 @@ async function start() {
   renderShell();
   await route();
 }
+
+document.addEventListener('click', e => {
+  const planBtn = e.target.closest('[data-plan]');
+  if (planBtn) { e.preventDefault(); return applyPlan(planBtn.dataset.plan); }
+  if (e.target.closest('[data-upgrade-confirm]')) { e.preventDefault(); return applyPlan('pro'); }
+  if (e.target.classList?.contains('upgrade-backdrop') || e.target.closest('button[data-upgrade-close]')) {
+    document.querySelector('.upgrade-backdrop')?.remove();
+    return;
+  }
+  if (e.target.closest('[data-upgrade-pro]')) { e.preventDefault(); e.stopPropagation(); return openUpgradeModal(); }
+  if (!isStarter()) return;
+  const locked = e.target.closest('[data-pro-lock]');
+  if (!locked) return;
+  if (e.target.closest('button, input, select, textarea, label, .switch, .day-pick, .radio')) {
+    e.preventDefault();
+    e.stopPropagation();
+    openUpgradeModal();
+  }
+}, true);
+
+document.addEventListener('change', e => {
+  if (!isStarter()) return;
+  if (e.target.closest('[data-pro-lock]')) {
+    e.preventDefault();
+    e.stopPropagation();
+    openUpgradeModal();
+  }
+}, true);
 
 document.addEventListener('click', async e => {
   const user = e.target.closest('[data-user]');

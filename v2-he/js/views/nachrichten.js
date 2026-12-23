@@ -1,12 +1,12 @@
 import { esc, badge, relative, formatTime, formatDayLabel, formatWhen, dayKey, toast, empty,
-  KIND_LABELS, RESULT_META, QUEUE_META, CONV_META } from '../ui.js';
+  KIND_LABELS, RESULT_META, QUEUE_META, CONV_META, proPill, proBanner, proLock } from '../ui.js';
 
 const TABS = [['chats', 'צ׳אטים'], ['geplant', 'מתוכנן'], ['gesendet', 'נשלחו']];
 
 export async function render(ctx) {
   const tab = ctx.params[0] || 'chats';
   const seg = `<div class="segmented">${TABS.map(([id, label]) =>
-    `<a class="seg ${tab === id ? 'active' : ''}" href="#/nachrichten/${id}">${label}${id === 'geplant' && ctx.pendingCount ? ` <span class="seg-count">${ctx.pendingCount}</span>` : ''}</a>`).join('')}</div>`;
+    `<a class="seg ${tab === id ? 'active' : ''}" href="#/nachrichten/${id}">${label}${id === 'geplant' && ctx.pendingCount ? ` <span class="seg-count">${ctx.pendingCount}</span>` : ''}${ctx.starter && id !== 'chats' ? ` ${proPill()}` : ''}</a>`).join('')}</div>`;
   if (tab === 'geplant') return seg + await queue(ctx);
   if (tab === 'gesendet') return seg + await sent(ctx);
   return seg + await chats(ctx);
@@ -36,11 +36,15 @@ async function queue(ctx) {
   const info = settings.approval_mode === 'manual'
     ? `<div class="info">הודעות נשלחות רק אחרי האישור שלך.${canQueue && pending.length ? ` <button class="btn small" data-approve-all>אשרי את כל ${pending.length}</button>` : ''}</div>`
     : `<div class="info">הודעות נשלחות אוטומטית. אפשר לדלג על הודעות בודדות.</div>`;
-  if (!items.length) return info + empty('אין כלום מתוכנן ל־7 הימים הקרובים');
+  if (!items.length) return (ctx.starter ? proBanner('אין כרגע הודעות מתוכננות. במסלול Pro גילי מכינה ושולחת הזמנות אוטומטיות ובקשות לביקורת בגוגל.') : '') + info + empty('אין כלום מתוכנן ל־7 הימים הקרובים');
 
   const byDay = {};
   items.forEach(i => (byDay[dayKey(i.at)] ||= []).push(i));
-  return info + Object.values(byDay).map(list => `
+  const dueClients = new Set(items.map(i => i.client.id)).size;
+  const lockedInfo = ctx.starter
+    ? proBanner(`ל־${dueClients} לקוחות שלך הגיע הזמן לחזור · במסלול Pro גילי מכינה ושולחת להן הזמנות אוטומטיות ובקשות לביקורת בגוגל`)
+    : '';
+  const body = info + Object.values(byDay).map(list => `
     <div class="section-label">${formatDayLabel(list[0].at)}</div>
     ${list.map(i => `
       <div class="card ${i.status === 'skipped' ? 'faded' : ''}" data-href="#/kundin/${i.client.id}">
@@ -57,12 +61,13 @@ async function queue(ctx) {
         </div>
         <div class="card-right">${badge(...QUEUE_META[i.status])}</div>
       </div>`).join('')}`).join('');
+  return lockedInfo + (ctx.starter ? proLock(body) : body);
 }
 
 async function sent(ctx) {
   const msgs = await ctx.api.listSent(ctx.salonId, { days: 30 });
-  if (!msgs.length) return empty('ב־30 הימים האחרונים לא נשלח כלום');
-  return `<div class="section-label">30 הימים האחרונים · ${msgs.length} הודעות</div>` + msgs.map(m => `
+  if (!msgs.length) return (ctx.starter ? proBanner('במסלול Pro גילי שולחת הזמנות אוטומטיות ובקשות לביקורת בגוגל, וכאן רואים מה יצא.') : '') + empty('ב־30 הימים האחרונים לא נשלח כלום');
+  const body = `<div class="section-label">30 הימים האחרונים · ${msgs.length} הודעות</div>` + msgs.map(m => `
     <div class="card" data-href="#/chat/${m.client.id}">
       <div class="card-info">
         <div class="card-name">${esc(m.client.name)}</div>
@@ -70,10 +75,17 @@ async function sent(ctx) {
       </div>
       <div class="card-right">${m.result ? badge(...RESULT_META[m.result]) : badge('נשלחה', 'muted')}</div>
     </div>`).join('');
+  return ctx.starter
+    ? proBanner(`ל־${new Set(msgs.map(m => m.client.id)).size} לקוחות שלך הגיע הזמן לחזור · במסלול Pro גילי מכינה ושולחת להן הזמנות אוטומטיות ובקשות לביקורת בגוגל`) + proLock(body)
+    : body;
 }
 
 export function mount(el, ctx) {
   el.addEventListener('click', async e => {
+    if (ctx.starter && (e.target.closest('[data-queue]') || e.target.closest('[data-approve-all]'))) {
+      e.stopPropagation();
+      return;
+    }
     const q = e.target.closest('[data-queue]');
     if (q) {
       e.stopPropagation();

@@ -1,4 +1,4 @@
-import { esc, nis, badge, formatDate, formatTime, MONTHS, empty } from '../ui.js';
+import { esc, nis, badge, formatDate, formatTime, MONTHS, empty, proPill } from '../ui.js';
 
 export async function render(ctx) {
   const now = new Date();
@@ -19,10 +19,10 @@ export async function render(ctx) {
 
     <div class="section-label">מה גילי עשתה ב־30 הימים האחרונים</div>
     <div class="effect-grid">
-      <div class="effect"><div class="effect-value">${e.rebooked}</div><div class="effect-label">לקוחות שחזרו אחרי הזמנה</div><div class="effect-sub">${nis(e.rebookedRevenue)} הכנסות</div></div>
+      ${proEffect(ctx.starter, e.rebooked, 'לקוחות שחזרו אחרי הזמנה', `${nis(e.rebookedRevenue)} הכנסות`)}
       <div class="effect"><div class="effect-value">${e.botBookings}</div><div class="effect-label">תורים שנקבעו דרך הצ׳אט</div></div>
-      <div class="effect"><div class="effect-value">${e.invitesSent}</div><div class="effect-label">הזמנות לחזור שנשלחו</div></div>
-      <div class="effect"><div class="effect-value">${e.reviewsRequested}</div><div class="effect-label">בקשות לביקורת שנשלחו</div></div>
+      ${proEffect(ctx.starter, e.invitesSent, 'הזמנות לחזור שנשלחו')}
+      ${proEffect(ctx.starter, e.reviewsRequested, 'בקשות לביקורת שנשלחו')}
     </div>
 
     <div class="chart-wrap">
@@ -45,4 +45,14 @@ export async function render(ctx) {
         <div class="price">${nis(a.price)}</div>
         ${a.done ? badge('בוצע', 'green') : badge('ממתין', 'amber')}
       </div>`).join('') : empty('אין תורים החודש')}`;
+}
+
+function proEffect(starter, value, label, sub = '') {
+  const inner = `<div class="effect-value">${value}</div><div class="effect-label">${label}</div>${sub ? `<div class="effect-sub">${sub}</div>` : ''}`;
+  if (!starter) return `<div class="effect">${inner}</div>`;
+  return `<div class="effect pro-effect" data-pro-lock data-upgrade-pro>
+    ${proPill()}
+    <div class="pro-effect-body">${inner}</div>
+    <div class="pro-effect-mask">זמין במסלול Pro</div>
+  </div>`;
 }
