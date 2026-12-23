@@ -72,7 +72,7 @@ export const STATE_META = {
 };
 export const stateBadge = state => badge(...(STATE_META[state] || [state, 'muted']));
 
-export const KIND_LABELS = { reinvite: 'הזמנה לחזור', reinvite_multi: 'הזמנה משותפת', followup: 'תזכורת', review: 'ביקורת', chat: 'צ׳אט' };
+export const KIND_LABELS = { reinvite: 'הזמנה לחזור', reinvite_multi: 'הזמנה משותפת', followup: 'תזכורת', review: 'בקשת ביקורת בגוגל', chat: 'צ׳אט' };
 export const RESULT_META = {
   booked: ['נקבע תור', 'green'],
   replied: ['ענתה', 'amber'],
@@ -147,3 +147,40 @@ export const messagePreview = text => `<div class="bubble-preview">
   <div class="bubble-preview-label">${icon('lock', 10)} תצוגה מקדימה</div>
   <div class="bubble-preview-text">${esc(text)}</div>
 </div>`;
+
+export const proPill = () => `<span class="pro-pill">${icon('lock', 10)} Pro</span>`;
+
+export function proBanner(text, cta = 'שדרגי ל-Pro') {
+  return `<div class="pro-banner">
+    <div class="pro-banner-copy">
+      <div class="pro-banner-kicker">${proPill()} זמין במסלול Pro · ₪250/חודש</div>
+      <div class="pro-banner-text">${text}</div>
+    </div>
+    <button class="btn small" type="button" data-upgrade-pro>${cta}</button>
+  </div>`;
+}
+
+export function proLock(html, { label = 'Pro · ₪250/חודש' } = {}) {
+  return `<div class="pro-lock" data-pro-lock>
+    <div class="pro-lock-head">${proPill()}<span>${label}</span></div>
+    <div class="pro-lock-body">${html}</div>
+  </div>`;
+}
+
+export function upgradeModalHtml() {
+  return `<div class="upgrade-backdrop" data-upgrade-close>
+    <div class="upgrade-modal" role="dialog" aria-labelledby="upgrade-title">
+      <div class="upgrade-kicker">${proPill()}</div>
+      <div class="upgrade-title" id="upgrade-title">זמין במסלול Pro · ₪250/חודש</div>
+      <ul class="upgrade-list">
+        <li>הזמנות אוטומטיות לחזור</li>
+        <li>בקשות לביקורת בגוגל</li>
+        <li>מעקב לקוחות שחזרו</li>
+        <li>שליטה מלאה על אישור הודעות</li>
+      </ul>
+      <div class="upgrade-price">₪250/חודש</div>
+      <button class="btn wide" type="button" data-upgrade-confirm>שדרגי ל-Pro</button>
+      <button class="btn-ghost wide" type="button" data-upgrade-close>אחר כך</button>
+    </div>
+  </div>`;
+}

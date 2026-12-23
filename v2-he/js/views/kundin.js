@@ -1,5 +1,5 @@
 import { esc, badge, nis, icon, relative, formatDate, formatWhen, formatTime, overlayHeader, contactButtons,
-  stateBadge, toggle, toast, messagePreview, KIND_LABELS, RESULT_META, QUEUE_META, CONV_META, dayKey, phoneLtr } from '../ui.js';
+  stateBadge, toggle, toast, messagePreview, KIND_LABELS, RESULT_META, QUEUE_META, CONV_META, dayKey, phoneLtr, proLock } from '../ui.js';
 
 export async function render(ctx) {
   const { client, summary: s, pending, timeline, conversation, others = [] } = await ctx.api.getClient(ctx.salonId, ctx.params[0]);
@@ -42,20 +42,20 @@ export async function render(ctx) {
     <div class="panel">
       <div class="panel-row"><div><div class="panel-title">הסכמה להזמנות</div>
         <div class="panel-sub">${client.marketing_consent ? esc(client.consent_source || 'יש הסכמה') : 'בלי הסכמה לא נשלחות הזמנות'}</div></div>
-        ${toggle('marketing_consent', client.marketing_consent, !canEdit || !client.contact_id || client.do_not_contact)}</div>
+        ${toggle('marketing_consent', client.marketing_consent, ctx.starter || !canEdit || !client.contact_id || client.do_not_contact)}</div>
       <div class="panel-row"><div><div class="panel-title">הזמנות לחזור</div>
         <div class="panel-sub">עבור הלקוחה הזו</div></div>
-        ${toggle('invites_enabled', client.invites_enabled, !canEditPerson || client.do_not_contact)}</div>
+        ${toggle('invites_enabled', client.invites_enabled, ctx.starter || !canEditPerson || client.do_not_contact)}</div>
       <div class="panel-row"><div><div class="panel-title">בקשות לביקורת</div><div class="panel-sub">ביום שאחרי התור</div></div>
-        ${toggle('reviews_enabled', client.reviews_enabled, !canEditPerson || client.do_not_contact)}</div>
+        ${toggle('reviews_enabled', client.reviews_enabled, ctx.starter || !canEditPerson || client.do_not_contact)}</div>
       <div class="panel-row"><div><div class="panel-title">השהיה עד</div><div class="panel-sub">למשל בחופשה או בהריון</div></div>
-        <div class="inline-field"><input type="date" data-pause value="${pausedValue}" ${!canEditPerson ? 'disabled' : ''}>
-        ${pausedValue && canEditPerson ? `<button class="icon-btn" data-unpause aria-label="בטלי השהיה">${icon('x', 14)}</button>` : ''}</div></div>
+        <div class="inline-field"><input type="date" data-pause value="${pausedValue}" ${ctx.starter || !canEditPerson ? 'disabled' : ''}>
+        ${pausedValue && canEditPerson && !ctx.starter ? `<button class="icon-btn" data-unpause aria-label="בטלי השהיה">${icon('x', 14)}</button>` : ''}</div></div>
       <div class="panel-row"><div><div class="panel-title">לא ליצור קשר</div>
         <div class="panel-sub">${client.do_not_contact ? esc(client.dnc_reason || 'אין הודעות אוטומטיות') : 'חוסם את כל ההודעות האוטומטיות'}</div></div>
-        ${toggle('do_not_contact', client.do_not_contact, !canEdit)}</div>
-    </div>
-    <div class="section-label">הערה</div>
+        ${toggle('do_not_contact', client.do_not_contact, ctx.starter || !canEdit)}</div>
+    </div>`;
+  const notes = `<div class="section-label">הערה</div>
     <div class="panel"><textarea class="note" data-note rows="2" placeholder="גלוי רק לצוות שלך" ${!canEditPerson ? 'disabled' : ''}>${esc(client.note)}</textarea></div>`;
 
   const items = timeline.map(t => {
@@ -78,8 +78,8 @@ export async function render(ctx) {
     <div class="overlay-body">
       ${stats}
       ${status}
-      ${next}
-      ${prefs}
+      ${ctx.starter ? proLock(`${next}${prefs}`) : `${next}${prefs}`}
+      ${notes}
       <div class="section-label section-row">היסטוריה ${conversation ? `<a class="link" href="#/chat/${client.id}">פתחי צ׳אט ${convBadge}</a>` : ''}</div>
       <div class="timeline">${items || '<div class="empty">עדיין אין רשומות</div>'}</div>
     </div>`;
@@ -97,6 +97,7 @@ export function mount(el, ctx) {
   };
 
   el.addEventListener('change', e => {
+    if (ctx.starter && e.target.closest('[data-pro-lock]')) return;
     const f = e.target.dataset.field;
     if (f === 'do_not_contact' && e.target.checked) {
       if (!confirm('הלקוחה הזו לא תקבל יותר הודעות אוטומטיות. להמשיך?')) { e.target.checked = false; return; }
@@ -116,6 +117,7 @@ export function mount(el, ctx) {
   });
 
   el.addEventListener('click', async e => {
+    if (ctx.starter && e.target.closest('[data-pro-lock]')) return;
     if (e.target.closest('[data-unpause]')) return save({ paused_until: null }, 'ההשהיה בוטלה');
     const q = e.target.closest('[data-queue]');
     if (q) {
