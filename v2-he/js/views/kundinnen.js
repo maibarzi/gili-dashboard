@@ -1,4 +1,4 @@
-import { esc, relative, formatWhen, stateBadge, KIND_LABELS, empty, proPill, proBanner, proLock } from '../ui.js';
+import { esc, relative, formatWhen, stateBadge, KIND_LABELS, empty, proPill, proBanner, proLock, icon, renderIcons } from '../ui.js';
 
 const FILTERS = [
   ['all', 'הכל', () => true],
@@ -42,7 +42,9 @@ function list(clients, starter = false) {
         <div class="card-name">${esc(c.name)}</div>
         <div class="card-sub">${c.last_visit_at ? `ביקור אחרון ${relative(c.last_visit_at)} · ${esc(c.last_service)}` : 'עדיין לא ביקרה'}</div>
         ${c.next_item && c.next_item.status !== 'skipped'
-          ? `<div class="card-tag">${KIND_LABELS[c.next_item.kind]} ${formatWhen(c.next_item.at)}</div>`
+          ? starter
+            ? `<div class="card-tag locked-pro">${icon('lock', 11)} ${KIND_LABELS[c.next_item.kind]} ${formatWhen(c.next_item.at)} ${proPill()}</div>`
+            : `<div class="card-tag">${KIND_LABELS[c.next_item.kind]} ${formatWhen(c.next_item.at)}</div>`
           : c.next_appointment_at ? `<div class="card-tag green">תור ${formatWhen(c.next_appointment_at)}</div>` : ''}
       </div>
       <div class="card-right">${stateBadge(c.state)}</div>
@@ -63,5 +65,6 @@ export function mount(el, ctx) {
   el.querySelector('[data-search]').addEventListener('input', e => {
     view.q = e.target.value;
     el.querySelector('[data-list]').innerHTML = list(ctx.cache.clients, ctx.cache.starter);
+    renderIcons();
   });
 }

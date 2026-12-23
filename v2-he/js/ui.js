@@ -72,7 +72,7 @@ export const STATE_META = {
 };
 export const stateBadge = state => badge(...(STATE_META[state] || [state, 'muted']));
 
-export const KIND_LABELS = { reinvite: 'הזמנה לחזור', reinvite_multi: 'הזמנה משותפת', followup: 'תזכורת', review: 'ביקורת', chat: 'צ׳אט' };
+export const KIND_LABELS = { reinvite: 'הזמנה לחזור', reinvite_multi: 'הזמנה משותפת', followup: 'תזכורת', review: 'בקשת ביקורת בגוגל', chat: 'צ׳אט' };
 export const RESULT_META = {
   booked: ['נקבע תור', 'green'],
   replied: ['ענתה', 'amber'],

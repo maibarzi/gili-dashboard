@@ -87,6 +87,7 @@ a { color: inherit; text-decoration: none; }
 .card-tag { font-size: 11px; color: var(--terra); font-weight: 500; margin-top: 4px; }
 .card-tag.green { color: var(--green); }
 .card-tag.muted { color: var(--muted); font-weight: 400; }
+.card-tag.locked-pro { color: #8a8580; font-weight: 400; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .card-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
 .card-time-col { font-size: 13px; font-weight: 500; color: var(--green); width: 46px; flex-shrink: 0; }
 .card-time-col.done { color: var(--muted); }
